@@ -50,6 +50,9 @@ public class Producto {
     @Column(name = "proveedor_nombre", length = 150)
     private String proveedorNombre;
 
+    @Column(name = "proveedor_codigo", length = 50)
+    private String proveedorCodigo;
+
     @Column(name = "estado", length = 50)
     private String estado;
 
@@ -178,6 +181,14 @@ public class Producto {
 
     public void setProveedorNombre(String proveedorNombre) {
         this.proveedorNombre = proveedorNombre;
+    }
+
+    public String getProveedorCodigo() {
+        return proveedorCodigo;
+    }
+
+    public void setProveedorCodigo(String proveedorCodigo) {
+        this.proveedorCodigo = proveedorCodigo;
     }
 
     public String getEstado() {

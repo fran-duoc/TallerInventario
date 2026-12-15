@@ -23,7 +23,9 @@ data class ProductoEntity(
     val ubicacionEstante: String,
     val ubicacionRepisa: String,
     val proveedorNombre: String,
-    val estado: String
+    val estado: String,
+    val proveedorCodigo: String? = null,
+    val syncStatus: String = "SINCRONIZADO"
 ) {
     /**
      * Regla de reposición automática mínima definida en el caso:

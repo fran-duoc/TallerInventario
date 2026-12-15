@@ -84,7 +84,10 @@ fun ListaProductosScreen(
     viewModel: ProductoViewModel,
     onNavigateToForm: (String?) -> Unit,
     onNavigateToVin: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    puedeGestionar: Boolean = true,
+    showTopBar: Boolean = true,
+    onAgregarACompra: ((com.taller.inventario.data.local.ProductoEntity) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
@@ -115,100 +118,101 @@ fun ListaProductosScreen(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Build,
-                            contentDescription = "Taller Automotriz",
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "Taller Puente Alto",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Text(
-                                text = "Gestión de Inventario & Repuestos",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    // Botón consulta VIN (API externa NHTSA)
-                    IconButton(onClick = onNavigateToVin) {
-                        Icon(
-                            imageVector = Icons.Default.DirectionsCar,
-                            contentDescription = "Consulta VIN / Vehículos",
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                    // Botón sincronizar con backend Spring Boot
-                    IconButton(
-                        onClick = { viewModel.sincronizarConBackend() },
-                        enabled = !state.isSyncing
-                    ) {
-                        if (state.isSyncing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
+            if (showTopBar) {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Default.Sync,
-                                contentDescription = "Sincronizar con servidor",
-                                tint = MaterialTheme.colorScheme.onPrimary
+                                imageVector = Icons.Default.Build,
+                                contentDescription = "Taller Automotriz",
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(24.dp)
                             )
-                        }
-                    }
-                    // Botón de acceso directo para evidenciar el recurso nativo de notificaciones
-                    IconButton(
-                        onClick = {
-                            val critico = state.productos.firstOrNull { it.cantidad <= it.stockMinimo }
-                                ?: state.productos.firstOrNull()
-                            if (critico != null) {
-                                NotificationHelper.emitirAlertaStock(
-                                    context = context,
-                                    nombreProducto = critico.nombre,
-                                    codigo = critico.codigo,
-                                    cantidadActual = critico.cantidad,
-                                    reposicionSugerida = critico.cantidadSugeridaReposicion
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Taller Puente Alto",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Black,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                                Text(
+                                    text = "Gestión de Inventario & Repuestos",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
                                 )
                             }
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.NotificationsActive,
-                            contentDescription = "Disparar Alerta Nativa de Stock",
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    },
+                    actions = {
+                        IconButton(onClick = onNavigateToVin) {
+                            Icon(
+                                imageVector = Icons.Default.DirectionsCar,
+                                contentDescription = "Consulta VIN / Vehículos",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                        IconButton(
+                            onClick = { viewModel.sincronizarConBackend() },
+                            enabled = !state.isSyncing
+                        ) {
+                            if (state.isSyncing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Sync,
+                                    contentDescription = "Sincronizar con servidor",
+                                    tint = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = {
+                                val critico = state.productos.firstOrNull { it.cantidad <= it.stockMinimo }
+                                    ?: state.productos.firstOrNull()
+                                if (critico != null) {
+                                    NotificationHelper.emitirAlertaStock(
+                                        context = context,
+                                        nombreProducto = critico.nombre,
+                                        codigo = critico.codigo,
+                                        cantidadActual = critico.cantidad,
+                                        reposicionSugerida = critico.cantidadSugeridaReposicion
+                                    )
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = "Disparar Alerta Nativa de Stock",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primary
+                    )
                 )
-            )
+            }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    viewModel.iniciarCreacion()
-                    onNavigateToForm(null)
-                },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Agregar nuevo repuesto"
-                )
+            if (puedeGestionar) {
+                FloatingActionButton(
+                    onClick = {
+                        viewModel.iniciarCreacion()
+                        onNavigateToForm(null)
+                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Agregar nuevo repuesto"
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -317,7 +321,20 @@ fun ListaProductosScreen(
                 }
             }
 
-            // Resumen de Registros con Animación de Alerta
+            // Resumen de Registros con Animación de Alerta y filtro activo de proveedor
+            if (!state.filtroProveedor.isNullOrBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = true,
+                        onClick = { viewModel.onProveedorFilterChange(null) },
+                        label = { Text("Proveedor: ${state.filtroProveedor}") },
+                        trailingIcon = { Icon(Icons.Default.Clear, contentDescription = "Quitar filtro proveedor", modifier = Modifier.size(16.dp)) }
+                    )
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -408,6 +425,8 @@ fun ListaProductosScreen(
                     ) { producto ->
                         ProductCard(
                             producto = producto,
+                            puedeGestionar = puedeGestionar,
+                            onCardClick = { viewModel.seleccionarProductoDetalle(it) },
                             onEditClick = { codigo ->
                                 viewModel.cargarProductoParaEdicion(codigo)
                                 onNavigateToForm(codigo)
@@ -447,6 +466,36 @@ fun ListaProductosScreen(
             dismissButton = {
                 TextButton(onClick = { viewModel.cancelarEliminacion() }) {
                     Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    // Diálogo de Detalle del Producto
+    state.productoDetalle?.let { det ->
+        AlertDialog(
+            onDismissRequest = { viewModel.seleccionarProductoDetalle(null) },
+            title = { Text(det.nombre, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Código: ${det.codigo}", fontWeight = FontWeight.SemiBold)
+                    Text("Marca: ${det.marca} • Categoría: ${det.categoria}")
+                    Text("Stock actual: ${det.cantidad} ${det.unidadMedida} (Mín: ${det.stockMinimo})")
+                    Text("Estado: ${det.estadoInventario.etiqueta}")
+                    Text("Ubicación: ${det.ubicacionCompleta.ifBlank { "Sin asignar" }}")
+                    Text("Proveedor: ${det.proveedorNombre}")
+                    Text("Precio venta: $${det.precioVenta.toInt()} | Costo: $${det.precioCompra.toInt()}")
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onAgregarACompra != null && det.cantidad > 0) {
+                        TextButton(onClick = {
+                            viewModel.seleccionarProductoDetalle(null)
+                            onAgregarACompra(det)
+                        }) { Text("Comprar (1 un.)", fontWeight = FontWeight.Bold) }
+                    }
+                    TextButton(onClick = { viewModel.seleccionarProductoDetalle(null) }) { Text("Cerrar") }
                 }
             }
         )

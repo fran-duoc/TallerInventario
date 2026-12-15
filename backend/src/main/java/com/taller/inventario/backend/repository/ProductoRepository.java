@@ -23,4 +23,8 @@ public interface ProductoRepository extends JpaRepository<Producto, String> {
     List<Producto> findProductosBajoStock();
 
     List<Producto> findByCategoriaIgnoreCaseOrderByNombreAsc(String categoria);
+
+    List<Producto> findByProveedorNombreIgnoreCaseOrderByNombreAsc(String proveedorNombre);
+
+    List<Producto> findByProveedorCodigoIgnoreCaseOrderByNombreAsc(String proveedorCodigo);
 }

@@ -19,6 +19,9 @@ interface ProductoDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdate(producto: ProductoEntity)
 
+    @Query("UPDATE productos SET syncStatus = :status WHERE codigo = :codigo")
+    suspend fun updateSyncStatus(codigo: String, status: String)
+
     @Delete
     suspend fun delete(producto: ProductoEntity)
 

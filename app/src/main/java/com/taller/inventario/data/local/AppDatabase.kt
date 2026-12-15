@@ -9,10 +9,36 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@Database(entities = [ProductoEntity::class], version = 1, exportSchema = false)
+@Database(
+    entities = [
+        ProductoEntity::class,
+        SesionLocalEntity::class,
+        ProveedorEntity::class,
+        ClienteEntity::class,
+        UbicacionEntity::class,
+        MovimientoEntity::class,
+        VentaEntity::class,
+        IngresoEntity::class,
+        ConsumoInternoEntity::class,
+        DevolucionEntity::class,
+        OperacionPendienteEntity::class
+    ],
+    version = 2,
+    exportSchema = false
+)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun productoDao(): ProductoDao
+    abstract fun sesionLocalDao(): SesionLocalDao
+    abstract fun proveedorDao(): ProveedorDao
+    abstract fun clienteDao(): ClienteDao
+    abstract fun ubicacionDao(): UbicacionDao
+    abstract fun movimientoDao(): MovimientoDao
+    abstract fun ventaDao(): VentaDao
+    abstract fun ingresoDao(): IngresoDao
+    abstract fun consumoInternoDao(): ConsumoInternoDao
+    abstract fun devolucionDao(): DevolucionDao
+    abstract fun operacionPendienteDao(): OperacionPendienteDao
 
     companion object {
         @Volatile
@@ -39,8 +65,43 @@ abstract class AppDatabase : RoomDatabase() {
                 INSTANCE?.let { database ->
                     CoroutineScope(Dispatchers.IO).launch {
                         precargarProductosIniciales(database.productoDao())
+                        precargarCatalogosIniciales(
+                            database.proveedorDao(),
+                            database.clienteDao(),
+                            database.ubicacionDao()
+                        )
                     }
                 }
+            }
+
+            private suspend fun precargarCatalogosIniciales(
+                proveedorDao: ProveedorDao,
+                clienteDao: ClienteDao,
+                ubicacionDao: UbicacionDao
+            ) {
+                proveedorDao.insertAll(
+                    listOf(
+                        ProveedorEntity("PROV-CASTROL", "Castrol Chile Oficial", "pedidos@castrolchile.cl", "+56223334444", "Aceites y Lubricantes", true),
+                        ProveedorEntity("PROV-SUR", "Distribuidora Automotriz Sur", "ventas@distsur.cl", "+56224445555", "Filtros, Encendido", true),
+                        ProveedorEntity("PROV-BOSCH", "Bosch Car Service Central", "bodega@boschcentral.cl", "+56225556666", "Frenos, Encendido", true),
+                        ProveedorEntity("PROV-PA", "Repuestos Puente Alto SpA", "contacto@repuestospuentealto.cl", "+56987654321", "Encendido, Suspensión y Dirección", true),
+                        ProveedorEntity("PROV-FRENOS", "Importadora Frenos Premium", "compras@frenospremium.cl", "+56227778888", "Frenos", true)
+                    )
+                )
+                clienteDao.insertAll(
+                    listOf(
+                        ClienteEntity(remoteId = 1L, rutODni = "15.432.111-K", nombre = "Carlos Mendoza", correo = "cmendoza@correo.cl", telefono = "+56955551111", direccion = "Av. Concha y Toro 1250, Puente Alto"),
+                        ClienteEntity(remoteId = 2L, rutODni = "18.765.432-1", nombre = "María José Soto", correo = "mjsoto@correo.cl", telefono = "+56966662222", direccion = "Ejército Libertador 840, Puente Alto")
+                    )
+                )
+                ubicacionDao.insertAll(
+                    listOf(
+                        UbicacionEntity("ZA-E01-N2", "Zona A (Lubricantes)", "Estante 01", "Nivel 1 (Piso)", "Lubricantes sintéticos y minerales", true),
+                        UbicacionEntity("ZB-E02-N3", "Zona B (Filtros)", "Estante 02", "Nivel 3", "Filtros de aceite y aire", true),
+                        UbicacionEntity("ZC-E01-N2", "Zona C (Químicos y Frenos)", "Estante 01", "Nivel 2", "Líquidos y pastillas de freno", true),
+                        UbicacionEntity("ZD-E03-N2", "Zona D (Electricidad)", "Estante 03", "Nivel 2", "Bujías y encendido", true)
+                    )
+                )
             }
 
             private suspend fun precargarProductosIniciales(dao: ProductoDao) {

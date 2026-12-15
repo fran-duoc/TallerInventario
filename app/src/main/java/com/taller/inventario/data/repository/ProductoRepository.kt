@@ -1,5 +1,8 @@
 package com.taller.inventario.data.repository
 
+import com.google.gson.Gson
+import com.taller.inventario.data.local.OperacionPendienteDao
+import com.taller.inventario.data.local.OperacionPendienteEntity
 import com.taller.inventario.data.local.ProductoDao
 import com.taller.inventario.data.local.ProductoEntity
 import com.taller.inventario.data.remote.api.NhtsaApiService
@@ -11,8 +14,11 @@ import com.taller.inventario.data.remote.dto.ProductoNetworkDto
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.util.UUID
 
 /**
  * Repositorio unificado que orquesta:
@@ -24,12 +30,11 @@ class ProductoRepository(
     private val productoDao: ProductoDao,
     private val apiService: ProductoApiService = RetrofitClient.productoApiService,
     private val nhtsaApiService: NhtsaApiService = RetrofitClient.nhtsaApiService,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val operacionPendienteDao: OperacionPendienteDao? = null
 ) {
 
-    // -------------------------------------------------------------
-    // Consultas Reactivas de Base de Datos Local (Room)
-    // -------------------------------------------------------------
+    private val gson = Gson()
 
     fun getAllProductos(): Flow<List<ProductoEntity>> {
         return productoDao.getAllProductos().flowOn(ioDispatcher)
@@ -47,50 +52,62 @@ class ProductoRepository(
         return productoDao.getProductosBajoStock().flowOn(ioDispatcher)
     }
 
-    // -------------------------------------------------------------
-    // Operaciones CRUD Sincronizadas (Room + Spring Boot Retrofit)
-    // -------------------------------------------------------------
-
     suspend fun insertOrUpdate(producto: ProductoEntity): Result<Unit> = withContext(ioDispatcher) {
+        val opId = "PROD-UPSERT-${producto.codigo}-${UUID.randomUUID()}"
+        val dto = ProductoNetworkDto.fromEntity(producto)
         try {
-            // Persistir localmente en Room primero
             productoDao.insertOrUpdate(producto)
-
-            // Intentar replicar en backend Spring Boot
-            val dto = ProductoNetworkDto.fromEntity(producto)
             val respuestaVerificacion = apiService.getProductoByCodigo(producto.codigo)
-            if (respuestaVerificacion.isSuccessful) {
+            val response = if (respuestaVerificacion.isSuccessful) {
                 apiService.updateProducto(producto.codigo, dto)
             } else {
                 apiService.createProducto(dto)
             }
+            if (!response.isSuccessful && operacionPendienteDao != null) {
+                productoDao.updateSyncStatus(producto.codigo, "PENDIENTE_SYNC")
+                encolarPendiente(opId, "PRODUCTO_UPSERT", gson.toJson(dto), producto.codigo)
+            }
             Result.success(Unit)
-        } catch (e: Exception) {
-            // Se garantiza persistencia local aunque el backend remoto esté temporalmente inaccesible
+        } catch (_: Exception) {
+            if (operacionPendienteDao != null) {
+                productoDao.updateSyncStatus(producto.codigo, "PENDIENTE_SYNC")
+                encolarPendiente(
+                    opId,
+                    "PRODUCTO_UPSERT",
+                    gson.toJson(dto),
+                    producto.codigo
+                )
+            }
             Result.success(Unit)
         }
     }
 
     suspend fun delete(producto: ProductoEntity): Result<Unit> = withContext(ioDispatcher) {
+        val opId = "PROD-DEL-${producto.codigo}-${UUID.randomUUID()}"
         try {
             productoDao.delete(producto)
-            apiService.deleteProducto(producto.codigo)
+            val response = apiService.deleteProducto(producto.codigo)
+            if (!response.isSuccessful && response.code() != 404) {
+                encolarPendiente(opId, "PRODUCTO_DELETE", producto.codigo, producto.codigo)
+            }
             Result.success(Unit)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
+            encolarPendiente(opId, "PRODUCTO_DELETE", producto.codigo, producto.codigo)
             Result.success(Unit)
         }
     }
 
-    /**
-     * Sincroniza el catálogo descargando la versión más reciente del backend Spring Boot.
-     */
     suspend fun sincronizarConBackend(): Result<Int> = withContext(ioDispatcher) {
         try {
             val response = apiService.getProductos()
             if (response.isSuccessful && response.body() != null) {
                 val remotos = response.body()!!
+                val locales = productoDao.getAllProductos().first().associateBy { it.codigo }
                 remotos.forEach { dto ->
-                    productoDao.insertOrUpdate(dto.toEntity())
+                    val local = locales[dto.codigo]
+                    if (local == null || local.syncStatus != "PENDIENTE_SYNC") {
+                        productoDao.insertOrUpdate(dto.toEntity())
+                    }
                 }
                 Result.success(remotos.size)
             } else {
@@ -101,9 +118,22 @@ class ProductoRepository(
         }
     }
 
-    // -------------------------------------------------------------
-    // Integración API Externa (NHTSA Vehicle API)
-    // -------------------------------------------------------------
+    private suspend fun encolarPendiente(
+        opId: String,
+        tipo: String,
+        payloadJson: String,
+        referencia: String
+    ) {
+        operacionPendienteDao?.insert(
+            OperacionPendienteEntity(
+                operationId = opId,
+                tipoOperacion = tipo,
+                payloadJson = payloadJson,
+                referenciaLocal = referencia,
+                fechaCreacion = Instant.now().toString()
+            )
+        )
+    }
 
     suspend fun decodificarVin(vin: String): Result<NhtsaVinItem> = withContext(ioDispatcher) {
         try {

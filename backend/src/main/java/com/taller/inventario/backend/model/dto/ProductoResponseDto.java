@@ -17,6 +17,7 @@ public class ProductoResponseDto {
     private String ubicacionEstante;
     private String ubicacionRepisa;
     private String proveedorNombre;
+    private String proveedorCodigo;
     private String estado;
     private Integer cantidadSugeridaReposicion;
     private String estadoInventario;
@@ -41,6 +42,7 @@ public class ProductoResponseDto {
         dto.setUbicacionEstante(p.getUbicacionEstante());
         dto.setUbicacionRepisa(p.getUbicacionRepisa());
         dto.setProveedorNombre(p.getProveedorNombre());
+        dto.setProveedorCodigo(p.getProveedorCodigo());
         dto.setEstado(p.getEstado());
 
         dto.setCantidadSugeridaReposicion(p.getCantidadSugeridaReposicion());
@@ -165,6 +167,14 @@ public class ProductoResponseDto {
 
     public void setProveedorNombre(String proveedorNombre) {
         this.proveedorNombre = proveedorNombre;
+    }
+
+    public String getProveedorCodigo() {
+        return proveedorCodigo;
+    }
+
+    public void setProveedorCodigo(String proveedorCodigo) {
+        this.proveedorCodigo = proveedorCodigo;
     }
 
     public String getEstado() {

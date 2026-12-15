@@ -41,6 +41,7 @@ public class ProductoRequestDto {
     private String ubicacionEstante = "Estante 01";
     private String ubicacionRepisa = "Nivel 1";
     private String proveedorNombre = "Proveedor General";
+    private String proveedorCodigo;
     private String estado;
 
     public ProductoRequestDto() {
@@ -168,6 +169,14 @@ public class ProductoRequestDto {
 
     public void setProveedorNombre(String proveedorNombre) {
         this.proveedorNombre = proveedorNombre;
+    }
+
+    public String getProveedorCodigo() {
+        return proveedorCodigo;
+    }
+
+    public void setProveedorCodigo(String proveedorCodigo) {
+        this.proveedorCodigo = proveedorCodigo;
     }
 
     public String getEstado() {

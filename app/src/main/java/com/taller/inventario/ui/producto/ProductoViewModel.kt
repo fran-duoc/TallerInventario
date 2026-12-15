@@ -23,6 +23,7 @@ class ProductoViewModel(
 
     private val _searchQuery = MutableStateFlow("")
     private val _filtroCategoria = MutableStateFlow<String?>(null)
+    private val _filtroProveedor = MutableStateFlow<String?>(null)
 
     init {
         observarProductos()
@@ -30,15 +31,16 @@ class ProductoViewModel(
 
     /**
      * Observa el catálogo completo de productos desde Room y aplica reactivamente
-     * los filtros de búsqueda por texto (código, nombre o marca) y por categoría.
+     * los filtros de búsqueda por texto (código, nombre o marca), categoría y proveedor.
      */
     private fun observarProductos() {
         viewModelScope.launch {
             combine(
                 repository.getAllProductos(),
                 _searchQuery,
-                _filtroCategoria
-            ) { productos, query, categoria ->
+                _filtroCategoria,
+                _filtroProveedor
+            ) { productos, query, categoria, proveedor ->
                 val queryNormalizada = query.trim().lowercase()
                 productos.filter { item ->
                     val coincideTexto = if (queryNormalizada.isBlank()) {
@@ -58,7 +60,14 @@ class ProductoViewModel(
                         item.categoria.equals(categoria, ignoreCase = true)
                     }
 
-                    coincideTexto && coincideCategoria
+                    val coincideProveedor = if (proveedor.isNullOrBlank()) {
+                        true
+                    } else {
+                        item.proveedorNombre.equals(proveedor, ignoreCase = true) ||
+                                (item.proveedorCodigo?.equals(proveedor, ignoreCase = true) == true)
+                    }
+
+                    coincideTexto && coincideCategoria && coincideProveedor
                 }
             }.collect { listaFiltrada ->
                 _uiState.update { state ->
@@ -66,7 +75,8 @@ class ProductoViewModel(
                         productos = listaFiltrada,
                         isLoading = false,
                         searchQuery = _searchQuery.value,
-                        filtroCategoria = _filtroCategoria.value
+                        filtroCategoria = _filtroCategoria.value,
+                        filtroProveedor = _filtroProveedor.value
                     )
                 }
             }
@@ -85,6 +95,15 @@ class ProductoViewModel(
     fun onCategoriaFilterChange(categoria: String?) {
         _filtroCategoria.value = categoria
         _uiState.update { it.copy(filtroCategoria = categoria) }
+    }
+
+    fun onProveedorFilterChange(proveedor: String?) {
+        _filtroProveedor.value = proveedor
+        _uiState.update { it.copy(filtroProveedor = proveedor) }
+    }
+
+    fun seleccionarProductoDetalle(producto: ProductoEntity?) {
+        _uiState.update { it.copy(productoDetalle = producto) }
     }
 
     // -------------------------------------------------------------

@@ -22,4 +22,6 @@ public interface ProductoService {
     List<ProductoResponseDto> listarBajoStock();
 
     List<ProductoResponseDto> listarPorCategoria(String categoria);
+
+    List<ProductoResponseDto> listarPorProveedor(String proveedor);
 }

@@ -49,6 +49,8 @@ data class ProductoUiState(
     val guardadoExitosamente: Boolean = false,
     val searchQuery: String = "",
     val filtroCategoria: String? = null,
+    val filtroProveedor: String? = null,
+    val productoDetalle: ProductoEntity? = null,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val userMessage: String? = null,

@@ -61,7 +61,9 @@ fun ProductCard(
     producto: ProductoEntity,
     onEditClick: (String) -> Unit,
     onDeleteClick: (ProductoEntity) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    puedeGestionar: Boolean = true,
+    onCardClick: (ProductoEntity) -> Unit = {}
 ) {
     val context = LocalContext.current
     val clpFormat = NumberFormat.getCurrencyInstance(Locale("es", "CL")).apply {
@@ -69,6 +71,7 @@ fun ProductCard(
     }
 
     Card(
+        onClick = { onCardClick(producto) },
         modifier = modifier
             .fillMaxWidth()
             .animateContentSize(),
@@ -347,35 +350,37 @@ fun ProductCard(
             Spacer(modifier = Modifier.height(6.dp))
 
             // Botones de Acción (Editar y Eliminar)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = { onEditClick(producto.codigo) },
-                    modifier = Modifier.size(36.dp)
+            if (puedeGestionar) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Editar ${producto.nombre}",
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                    IconButton(
+                        onClick = { onEditClick(producto.codigo) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Editar ${producto.nombre}",
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
 
-                Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
 
-                IconButton(
-                    onClick = { onDeleteClick(producto) },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Eliminar ${producto.nombre}",
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    IconButton(
+                        onClick = { onDeleteClick(producto) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Eliminar ${producto.nombre}",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }

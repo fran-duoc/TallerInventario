@@ -76,9 +76,20 @@ android {
     buildFeatures {
         compose = true
     }
+    packaging {
+        resources {
+            excludes += "/META-INF/LICENSE.md"
+            excludes += "/META-INF/LICENSE-notice.md"
+        }
+    }
 }
 
 dependencies {
+    // Pruebas de interfaz Compose
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.mockk.android)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -91,6 +102,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
+
+    androidTestImplementation(libs.androidx.test.espresso.core)
 
     // Room Database
     implementation(libs.androidx.room.runtime)
@@ -136,7 +149,15 @@ tasks.register<JacocoReport>("jacocoTestReport") {
         "**/*Test*.*",
         "android/**/*.*",
         "**/ui/theme/*.*",
-        "**/components/*.*"
+        "**/components/*.*",
+        "**/*Screen*.*",
+        "**/ComposableSingletons*.*",
+        "**/ui/navigation/*.*",
+        "**/*_Impl*.*",
+        "**/AppDatabase*.*",
+        "**/MainActivity*.*",
+        "**/InventoryApplication*.*",
+        "**/RetrofitClient*.*"
     )
     val debugTree = fileTree("${project.layout.buildDirectory.get()}/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes") {
         exclude(fileFilter)

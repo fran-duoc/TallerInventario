@@ -20,7 +20,8 @@ data class ProductoNetworkDto(
     @SerializedName("ubicacionEstante") val ubicacionEstante: String?,
     @SerializedName("ubicacionRepisa") val ubicacionRepisa: String?,
     @SerializedName("proveedorNombre") val proveedorNombre: String?,
-    @SerializedName("estado") val estado: String?
+    @SerializedName("estado") val estado: String?,
+    @SerializedName("proveedorCodigo") val proveedorCodigo: String? = null
 ) {
     fun toEntity(): ProductoEntity {
         return ProductoEntity(
@@ -41,7 +42,9 @@ data class ProductoNetworkDto(
                 cantidad <= 0 -> "AGOTADO"
                 cantidad <= stockMinimo -> "BAJO_STOCK"
                 else -> "DISPONIBLE"
-            }
+            },
+            proveedorCodigo = proveedorCodigo,
+            syncStatus = "SINCRONIZADO"
         )
     }
 
@@ -61,7 +64,8 @@ data class ProductoNetworkDto(
                 ubicacionEstante = entity.ubicacionEstante,
                 ubicacionRepisa = entity.ubicacionRepisa,
                 proveedorNombre = entity.proveedorNombre,
-                estado = entity.estado
+                estado = entity.estado,
+                proveedorCodigo = entity.proveedorCodigo
             )
         }
     }

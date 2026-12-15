@@ -4,6 +4,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.taller.inventario.backend.model.dto.ProductoRequestDto;
 import com.taller.inventario.backend.model.dto.ProductoResponseDto;
 import com.taller.inventario.backend.model.entity.Producto;
+import com.taller.inventario.backend.model.entity.Usuario;
+import com.taller.inventario.backend.model.enums.RolUsuario;
+import com.taller.inventario.backend.service.AuthService;
 import com.taller.inventario.backend.service.ProductoService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,14 +33,23 @@ class ProductoControllerTest {
     @MockBean
     private ProductoService productoService;
 
+    @MockBean
+    private AuthService authService;
+
     @Autowired
     private ObjectMapper objectMapper;
 
     private ProductoResponseDto responsePrueba;
     private ProductoRequestDto requestValido;
+    private static final String AUTH_HEADER = "Bearer token-admin";
 
     @BeforeEach
     void setUp() {
+        Usuario admin = new Usuario("admin@taller.cl", "Admin", "", "hash", RolUsuario.ADMINISTRADOR, true);
+        when(authService.validarToken("token-admin")).thenReturn(admin);
+
+        Usuario cliente = new Usuario("cliente@taller.cl", "Cliente", "", "hash", RolUsuario.CLIENTE, true);
+        when(authService.validarToken("token-cliente")).thenReturn(cliente);
         Producto producto = new Producto(
                 "REP-001",
                 "Filtro de Aire",
@@ -78,7 +90,7 @@ class ProductoControllerTest {
     void testListarTodos() throws Exception {
         when(productoService.listarTodos()).thenReturn(List.of(responsePrueba));
 
-        mockMvc.perform(get("/api/productos"))
+        mockMvc.perform(get("/api/productos").header("Authorization", AUTH_HEADER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].codigo").value("REP-001"))
                 .andExpect(jsonPath("$[0].nombre").value("Filtro de Aire"));
@@ -87,10 +99,25 @@ class ProductoControllerTest {
     }
 
     @Test
+    void testListarSinToken_Retorna401() throws Exception {
+        mockMvc.perform(get("/api/productos"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void testCrearProductoComoCliente_Retorna403() throws Exception {
+        mockMvc.perform(post("/api/productos")
+                        .header("Authorization", "Bearer token-cliente")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestValido)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void testListarPorCategoria() throws Exception {
         when(productoService.listarPorCategoria("Filtros")).thenReturn(List.of(responsePrueba));
 
-        mockMvc.perform(get("/api/productos?categoria=Filtros"))
+        mockMvc.perform(get("/api/productos?categoria=Filtros").header("Authorization", AUTH_HEADER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].categoria").value("Filtros"));
 
@@ -101,7 +128,7 @@ class ProductoControllerTest {
     void testObtenerPorCodigo() throws Exception {
         when(productoService.obtenerPorCodigo("REP-001")).thenReturn(responsePrueba);
 
-        mockMvc.perform(get("/api/productos/REP-001"))
+        mockMvc.perform(get("/api/productos/REP-001").header("Authorization", AUTH_HEADER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.codigo").value("REP-001"));
 
@@ -113,6 +140,7 @@ class ProductoControllerTest {
         when(productoService.registrarProducto(any(ProductoRequestDto.class))).thenReturn(responsePrueba);
 
         mockMvc.perform(post("/api/productos")
+                        .header("Authorization", AUTH_HEADER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestValido)))
                 .andExpect(status().isCreated())
@@ -127,6 +155,7 @@ class ProductoControllerTest {
         // Campos vacíos
 
         mockMvc.perform(post("/api/productos")
+                        .header("Authorization", AUTH_HEADER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestInvalido)))
                 .andExpect(status().isBadRequest())
@@ -141,6 +170,7 @@ class ProductoControllerTest {
         when(productoService.actualizarProducto(eq("REP-001"), any(ProductoRequestDto.class))).thenReturn(responsePrueba);
 
         mockMvc.perform(put("/api/productos/REP-001")
+                        .header("Authorization", AUTH_HEADER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestValido)))
                 .andExpect(status().isOk())
@@ -153,7 +183,7 @@ class ProductoControllerTest {
     void testEliminarProducto() throws Exception {
         doNothing().when(productoService).eliminarProducto("REP-001");
 
-        mockMvc.perform(delete("/api/productos/REP-001"))
+        mockMvc.perform(delete("/api/productos/REP-001").header("Authorization", AUTH_HEADER))
                 .andExpect(status().isNoContent());
 
         verify(productoService, times(1)).eliminarProducto("REP-001");
@@ -163,7 +193,7 @@ class ProductoControllerTest {
     void testBuscarProductos() throws Exception {
         when(productoService.buscarProductos("Mann")).thenReturn(List.of(responsePrueba));
 
-        mockMvc.perform(get("/api/productos/buscar?query=Mann"))
+        mockMvc.perform(get("/api/productos/buscar?query=Mann").header("Authorization", AUTH_HEADER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].codigo").value("REP-001"));
 
@@ -174,7 +204,7 @@ class ProductoControllerTest {
     void testListarBajoStock() throws Exception {
         when(productoService.listarBajoStock()).thenReturn(List.of(responsePrueba));
 
-        mockMvc.perform(get("/api/productos/bajo-stock"))
+        mockMvc.perform(get("/api/productos/bajo-stock").header("Authorization", AUTH_HEADER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].codigo").value("REP-001"));
 

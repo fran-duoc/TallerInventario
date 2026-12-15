@@ -11,7 +11,8 @@ interface ProductoApiService {
 
     @GET("api/productos")
     suspend fun getProductos(
-        @Query("categoria") categoria: String? = null
+        @Query("categoria") categoria: String? = null,
+        @Query("proveedor") proveedor: String? = null
     ): Response<List<ProductoNetworkDto>>
 
     @GET("api/productos/{codigo}")

@@ -68,6 +68,9 @@ public class ProductoServiceImpl implements ProductoService {
                 (request.getProveedorNombre() != null && !request.getProveedorNombre().isBlank()) ? request.getProveedorNombre().trim() : "Proveedor General",
                 estadoCalculado
         );
+        if (request.getProveedorCodigo() != null && !request.getProveedorCodigo().isBlank()) {
+            producto.setProveedorCodigo(request.getProveedorCodigo().trim().toUpperCase());
+        }
 
         Producto guardado = productoRepository.save(producto);
         return ProductoResponseDto.fromEntity(guardado);
@@ -96,6 +99,9 @@ public class ProductoServiceImpl implements ProductoService {
         productoExistente.setUbicacionEstante((request.getUbicacionEstante() != null && !request.getUbicacionEstante().isBlank()) ? request.getUbicacionEstante().trim() : "Estante 01");
         productoExistente.setUbicacionRepisa((request.getUbicacionRepisa() != null && !request.getUbicacionRepisa().isBlank()) ? request.getUbicacionRepisa().trim() : "Nivel 1");
         productoExistente.setProveedorNombre((request.getProveedorNombre() != null && !request.getProveedorNombre().isBlank()) ? request.getProveedorNombre().trim() : "Proveedor General");
+        if (request.getProveedorCodigo() != null) {
+            productoExistente.setProveedorCodigo(request.getProveedorCodigo().isBlank() ? null : request.getProveedorCodigo().trim().toUpperCase());
+        }
         productoExistente.setEstado(estadoCalculado);
 
         Producto actualizado = productoRepository.save(productoExistente);
@@ -139,6 +145,23 @@ public class ProductoServiceImpl implements ProductoService {
             return listarTodos();
         }
         return productoRepository.findByCategoriaIgnoreCaseOrderByNombreAsc(categoria.trim())
+                .stream()
+                .map(ProductoResponseDto::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductoResponseDto> listarPorProveedor(String proveedor) {
+        if (proveedor == null || proveedor.isBlank()) {
+            return listarTodos();
+        }
+        String term = proveedor.trim();
+        List<Producto> porCodigo = productoRepository.findByProveedorCodigoIgnoreCaseOrderByNombreAsc(term);
+        if (!porCodigo.isEmpty()) {
+            return porCodigo.stream().map(ProductoResponseDto::fromEntity).collect(Collectors.toList());
+        }
+        return productoRepository.findByProveedorNombreIgnoreCaseOrderByNombreAsc(term)
                 .stream()
                 .map(ProductoResponseDto::fromEntity)
                 .collect(Collectors.toList());

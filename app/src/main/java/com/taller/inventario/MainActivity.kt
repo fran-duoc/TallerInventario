@@ -12,8 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
-import androidx.navigation.compose.rememberNavController
-import com.taller.inventario.ui.navigation.AppNavigation
+import com.taller.inventario.ui.auth.AuthViewModel
+import com.taller.inventario.ui.auth.AuthViewModelFactory
+import com.taller.inventario.ui.catalogos.CatalogosViewModel
+import com.taller.inventario.ui.catalogos.CatalogosViewModelFactory
+import com.taller.inventario.ui.navigation.TallerAppRoot
+import com.taller.inventario.ui.operaciones.OperacionesViewModel
+import com.taller.inventario.ui.operaciones.OperacionesViewModelFactory
 import com.taller.inventario.ui.producto.ProductoViewModel
 import com.taller.inventario.ui.producto.ProductoViewModelFactory
 import com.taller.inventario.ui.theme.TallerInventarioTheme
@@ -26,20 +31,30 @@ class MainActivity : ComponentActivity() {
         ProductoViewModelFactory(app.repository)
     }
 
-    // Solicitud en runtime para el recurso nativo de notificaciones del sistema
+    private val authViewModel: AuthViewModel by viewModels {
+        val app = application as InventoryApplication
+        AuthViewModelFactory(app.authRepository)
+    }
+
+    private val operacionesViewModel: OperacionesViewModel by viewModels {
+        val app = application as InventoryApplication
+        OperacionesViewModelFactory(app.operacionesRepository, app.repository, app.catalogosRepository)
+    }
+
+    private val catalogosViewModel: CatalogosViewModel by viewModels {
+        val app = application as InventoryApplication
+        CatalogosViewModelFactory(app.catalogosRepository, app.repository, app.operacionesRepository)
+    }
+
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { _ ->
-        // Callback de respuesta del usuario
-    }
+    ) { _ -> }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Inicialización del canal para el recurso nativo de alertas de inventario
         NotificationHelper.crearCanalNotificaciones(this)
 
-        // Gestión segura de permisos para notificaciones (Android 13+ / API 33+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(
                     this,
@@ -53,10 +68,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             TallerInventarioTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    val navController = rememberNavController()
-                    AppNavigation(
-                        navController = navController,
-                        viewModel = viewModel
+                    TallerAppRoot(
+                        authViewModel = authViewModel,
+                        productoViewModel = viewModel,
+                        operacionesViewModel = operacionesViewModel,
+                        catalogosViewModel = catalogosViewModel
                     )
                 }
             }
